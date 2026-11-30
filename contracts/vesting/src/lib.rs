@@ -487,7 +487,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "vesting schedule not found")]
+    #[should_panic(expected = "Error(Contract, #1)")]
     fn test_get_unknown_schedule_panics() {
         let env = Env::default();
         let s = setup(&env);

@@ -3,8 +3,9 @@
 //! All reads and writes to contract storage go through this module.
 //! Never call `env.storage()` directly in `lib.rs`.
 
+use crate::errors::VestingError;
 use crate::types::VestingSchedule;
-use soroban_sdk::{Env, Symbol};
+use soroban_sdk::{panic_with_error, Env, Symbol};
 
 /// How close to the network's max TTL a persistent entry is kept — same
 /// approach as oracle/access-control/dao-voting/escrow/multisig:
@@ -61,5 +62,5 @@ pub fn get_schedule(env: &Env, id: u32) -> VestingSchedule {
     if schedule.is_some() {
         extend_schedule_ttl(env, id);
     }
-    schedule.unwrap_or_else(|| panic!("vesting schedule not found"))
+    schedule.unwrap_or_else(|| panic_with_error!(env, VestingError::ScheduleNotFound))
 }
