@@ -35,7 +35,7 @@ This repo answers those questions with complete, readable, real-world contracts 
 ## Prerequisites
 
 - Rust (stable) — install via [rustup](https://rustup.rs)
-- Soroban CLI — `cargo install --locked soroban-cli`
+- Stellar CLI — `cargo install --locked stellar-cli` (the `soroban-cli` crate name still works too — both are published by the same Stellar team and install the same `stellar` binary — but `stellar-cli` is the name actually used elsewhere in this project, e.g. `stellar contract build`)
 - Docker (for running a local Stellar node) — [docker.com](https://docker.com)
 
 ---

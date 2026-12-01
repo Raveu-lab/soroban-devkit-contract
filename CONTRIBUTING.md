@@ -9,7 +9,7 @@ This is the **best entry point for new contributors** — writing or extending a
 ## Prerequisites
 
 - Rust (stable) — install via [rustup.rs](https://rustup.rs)
-- Soroban CLI — `cargo install --locked soroban-cli`
+- Stellar CLI — `cargo install --locked stellar-cli` (the `soroban-cli` crate name still works too — both are published by the same Stellar team and install the same `stellar` binary — but `stellar-cli` is the name actually used elsewhere in this project, e.g. `stellar contract build`)
 - Docker — for running a local Stellar node (optional, testnet works without it)
 
 ---
