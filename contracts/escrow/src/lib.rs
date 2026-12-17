@@ -571,6 +571,13 @@ mod tests {
         );
 
         s.client.release(&s.depositor, &id);
+        // The second release attempt below must not move funds a second
+        // time: the escrow was already paid out in full to the recipient
+        // and the contract holds nothing left to transfer, so accepting the
+        // call would double-spend tokens that are no longer there.
+        assert_eq!(s.client.get_escrow(&id).status, EscrowStatus::Released);
+        assert_eq!(s.token_client.balance(&s.recipient), 400_000);
+        assert_eq!(s.token_client.balance(&s.contract_id), 0);
         s.client.release(&s.depositor, &id);
     }
 

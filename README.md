@@ -247,6 +247,8 @@ This is the **best entry point for new contributors** — writing a Rust contrac
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions and how to pick up an issue.
 
+[GLOSSARY.md](GLOSSARY.md) explains the on-chain error-code and storage-TTL/rent concepts this repo's contracts and docs lean on, and [docs/DEPLOYING.md](docs/DEPLOYING.md) covers verifying a deployed contract's wasm hash against this source.
+
 **Good first issues** are tagged [`good first issue`](https://github.com/Raveu-lab/soroban-devkit-contract/issues?q=label%3A%22good+first+issue%22) on GitHub.
 
 ---
