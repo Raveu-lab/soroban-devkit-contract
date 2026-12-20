@@ -160,7 +160,7 @@ contracts/escrow/
 
 ---
 
-### `vesting`
+### [`vesting`](contracts/vesting/README.md)
 
 Linear token vesting with a cliff. A depositor locks tokens for a beneficiary that vest linearly from `start_time` over `vesting_duration` seconds — nothing is claimable until `cliff_duration` passes, at which point whatever has accrued becomes claimable at once. The depositor can revoke at any time before full vesting: the beneficiary keeps whatever has vested, and the unvested remainder is refunded to the depositor.
 
@@ -195,7 +195,7 @@ contracts/oracle/
 
 ---
 
-### `dao-voting`
+### [`dao-voting`](contracts/dao-voting/README.md)
 
 On-chain proposal and voting, one-address-one-vote. Anyone can propose; any address can vote once per proposal, for or against, before its deadline. After the deadline, anyone can finalize it — simple majority, with a tie counting as rejected. The contract only records outcomes; it doesn't execute anything itself, so pairing it with `access-control` or `multisig` to actually gate an action on a result is left to the composing contract.
 
