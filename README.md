@@ -94,7 +94,7 @@ contracts/access-control/
 
 ---
 
-### `upgradeable`
+### [`upgradeable`](contracts/upgradeable/README.md)
 
 Demonstrates the correct pattern for deploying an upgradeable Soroban contract using WASM hash replacement. Includes a migration function and version tracking.
 
@@ -178,7 +178,7 @@ contracts/vesting/
 
 ---
 
-### `oracle`
+### [`oracle`](contracts/oracle/README.md)
 
 A simple price feed. The admin publishes a price per asset (identified by a `Symbol`, e.g. `XLM` or `BTC`); anyone can read the latest price and check whether it's older than a caller-supplied max age. The contract doesn't enforce staleness itself — "too old" depends entirely on what the reader is using the price for.
 
