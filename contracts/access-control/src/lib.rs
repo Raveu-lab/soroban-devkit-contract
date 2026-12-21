@@ -404,4 +404,60 @@ mod tests {
             "expected role_admin() to refresh the instance TTL ({ttl_before} -> {ttl_after})"
         );
     }
+
+    /// Realistic usage sequence: the super admin sets up delegated
+    /// administration for one role, the delegate onboards and then offboards
+    /// a member, and the delegation is confirmed to stay scoped to that role.
+    #[test]
+    fn test_realistic_role_delegation_sequence() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let contract_id = env.register(AccessControlContract, ());
+        let client = AccessControlContractClient::new(&env, &contract_id);
+
+        let super_admin = Address::generate(&env);
+        let delegate = Address::generate(&env);
+        let member = Address::generate(&env);
+        let minter = Symbol::new(&env, "minter");
+        let minter_admin = Symbol::new(&env, "minter_admin");
+        let pauser = Symbol::new(&env, "pauser");
+
+        // 1. Deploy: nobody holds any role and no admin role is configured.
+        client.initialize(&super_admin);
+        assert_eq!(client.role_admin(&minter), None);
+        assert!(!client.has_role(&minter_admin, &delegate));
+
+        // 2. Super admin delegates "minter" administration to "minter_admin"
+        //    and appoints the delegate; the configuration is readable.
+        client.set_role_admin(&super_admin, &minter, &minter_admin);
+        client.grant_role(&super_admin, &minter_admin, &delegate);
+        assert_eq!(client.role_admin(&minter), Some(minter_admin.clone()));
+        assert!(client.has_role(&minter_admin, &delegate));
+
+        // 3. The delegate onboards a member without the super admin.
+        client.grant_role(&delegate, &minter, &member);
+        assert!(client.has_role(&minter, &member));
+
+        // 4. The delegate offboards the member.
+        client.revoke_role(&delegate, &minter, &member);
+        assert!(!client.has_role(&minter, &member));
+
+        // 5. Delegation is scoped: "pauser" has no admin role, so the
+        //    delegate cannot grant it (RoleAdminNotSet).
+        assert_eq!(
+            client.try_grant_role(&delegate, &pauser, &member),
+            Err(Ok(soroban_sdk::Error::from(
+                AccessControlError::RoleAdminNotSet
+            )))
+        );
+        assert!(!client.has_role(&pauser, &member));
+
+        // 6. Only the super admin can change the delegation graph.
+        assert_eq!(
+            client.try_set_role_admin(&delegate, &pauser, &minter_admin),
+            Err(Ok(soroban_sdk::Error::from(
+                AccessControlError::NotSuperAdmin
+            )))
+        );
+    }
 }

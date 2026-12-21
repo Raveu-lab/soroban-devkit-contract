@@ -446,4 +446,65 @@ mod tests {
         let (_proposer, client) = setup(&env);
         client.get_proposal(&999);
     }
+
+    /// Realistic usage sequence: a proposal is created, members vote while
+    /// it is open, the deadline closes voting, and anyone finalizes the
+    /// result, which then stays fixed.
+    #[test]
+    fn test_realistic_governance_sequence() {
+        let env = Env::default();
+        let (proposer, client) = setup(&env);
+        let voter_a = Address::generate(&env);
+        let voter_b = Address::generate(&env);
+        let voter_c = Address::generate(&env);
+
+        // 1. Propose with a 1_000 s voting window.
+        let id = client.propose(
+            &proposer,
+            &String::from_str(&env, "Raise the fee cap"),
+            &1_000,
+        );
+        assert_eq!(client.get_proposal(&id).deadline, 1_000);
+
+        // 2. Two members vote for and one against; the tally is readable.
+        client.vote(&voter_a, &id, &true);
+        client.vote(&voter_b, &id, &true);
+        client.vote(&voter_c, &id, &false);
+        let open = client.get_proposal(&id);
+        assert_eq!((open.for_votes, open.against_votes), (2, 1));
+        assert_eq!(open.status, ProposalStatus::Active);
+
+        // 3. A member cannot vote twice, and nobody can finalize early.
+        assert_eq!(
+            client.try_vote(&voter_a, &id, &false),
+            Err(Ok(soroban_sdk::Error::from(DaoVotingError::AlreadyVoted)))
+        );
+        assert_eq!(
+            client.try_finalize(&proposer, &id),
+            Err(Ok(soroban_sdk::Error::from(DaoVotingError::WrongPhase)))
+        );
+
+        // 4. At the deadline voting is closed, even for a first-time voter.
+        env.ledger().set_timestamp(1_000);
+        assert_eq!(
+            client.try_vote(&proposer, &id, &false),
+            Err(Ok(soroban_sdk::Error::from(DaoVotingError::WrongPhase)))
+        );
+
+        // 5. Any account finalizes the proposal; it passes 2-1.
+        assert!(client.finalize(&voter_c, &id));
+        let closed = client.get_proposal(&id);
+        assert_eq!(closed.status, ProposalStatus::Passed);
+        assert_eq!((closed.for_votes, closed.against_votes), (2, 1));
+
+        // 6. The outcome is final: it cannot be finalized or voted on again.
+        assert_eq!(
+            client.try_finalize(&proposer, &id),
+            Err(Ok(soroban_sdk::Error::from(DaoVotingError::NotActive)))
+        );
+        assert_eq!(
+            client.try_vote(&proposer, &id, &false),
+            Err(Ok(soroban_sdk::Error::from(DaoVotingError::WrongPhase)))
+        );
+    }
 }

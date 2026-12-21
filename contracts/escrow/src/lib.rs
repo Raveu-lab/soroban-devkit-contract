@@ -628,4 +628,80 @@ mod tests {
         );
         assert_eq!(s.client.get_escrow(&id).amount, 1_000);
     }
+
+    /// Realistic usage sequence: a depositor opens two escrows with the same
+    /// recipient. One is disputed and refunded by the arbiter; the other
+    /// runs to its timelock and is released by the recipient. Each escrow
+    /// settles independently and the contract ends holding nothing.
+    #[test]
+    fn test_realistic_multi_escrow_sequence() {
+        let env = Env::default();
+        let s = setup(&env);
+
+        // 1. Two deposits get sequential IDs and lock funds in custody.
+        let disputed = s.client.deposit(
+            &s.depositor,
+            &s.recipient,
+            &s.arbiter,
+            &s.token_id,
+            &300_000,
+            &1_000,
+        );
+        let timelocked = s.client.deposit(
+            &s.depositor,
+            &s.recipient,
+            &s.arbiter,
+            &s.token_id,
+            &200_000,
+            &2_000,
+        );
+        assert_eq!((disputed, timelocked), (0, 1));
+        assert_eq!(s.token_client.balance(&s.depositor), 500_000);
+        assert_eq!(s.token_client.balance(&s.contract_id), 500_000);
+
+        // 2. The recipient disputes the first escrow; the second is untouched.
+        s.client.dispute(&s.recipient, &disputed);
+        assert_eq!(
+            s.client.get_escrow(&disputed).status,
+            EscrowStatus::Disputed
+        );
+        assert_eq!(
+            s.client.get_escrow(&timelocked).status,
+            EscrowStatus::Active
+        );
+
+        // 3. A disputed escrow cannot be released by a party.
+        assert_eq!(
+            s.client.try_release(&s.depositor, &disputed),
+            Err(Ok(soroban_sdk::Error::from(EscrowError::Unauthorized)))
+        );
+
+        // 4. The arbiter sides with the depositor and refunds the dispute.
+        s.client.refund(&s.arbiter, &disputed);
+        assert_eq!(
+            s.client.get_escrow(&disputed).status,
+            EscrowStatus::Refunded
+        );
+        assert_eq!(s.token_client.balance(&s.depositor), 800_000);
+        assert_eq!(s.token_client.balance(&s.contract_id), 200_000);
+
+        // 5. The recipient cannot release the second escrow before its
+        //    timelock, but can once the timelock has passed.
+        env.ledger().set_timestamp(1_500);
+        assert_eq!(
+            s.client.try_release(&s.recipient, &timelocked),
+            Err(Ok(soroban_sdk::Error::from(EscrowError::TooEarly)))
+        );
+        env.ledger().set_timestamp(2_000);
+        s.client.release(&s.recipient, &timelocked);
+
+        // 6. Final state: both escrows are terminal and funds are conserved.
+        assert_eq!(
+            s.client.get_escrow(&timelocked).status,
+            EscrowStatus::Released
+        );
+        assert_eq!(s.token_client.balance(&s.recipient), 200_000);
+        assert_eq!(s.token_client.balance(&s.depositor), 800_000);
+        assert_eq!(s.token_client.balance(&s.contract_id), 0);
+    }
 }

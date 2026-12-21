@@ -442,4 +442,79 @@ mod tests {
         client.approve(&signer, &proposal_id);
         assert_eq!(client.approval_count(&proposal_id), 1);
     }
+
+    /// Realistic usage sequence: a 2-of-3 treasury funds a payout. A signer
+    /// proposes, approvals are collected, an early execute is refused, and
+    /// once the threshold is met a third signer executes exactly once.
+    #[test]
+    fn test_realistic_treasury_payout_sequence() {
+        use soroban_sdk::String;
+        use soroban_token::{TokenContract, TokenContractClient};
+
+        let env = Env::default();
+        env.mock_all_auths();
+
+        // 1. Deploy a 2-of-3 wallet and fund it with tokens.
+        let (signers, contract_id) = setup(&env, 3, 2);
+        let client = MultisigContractClient::new(&env, &contract_id);
+        let (s0, s1, s2) = (
+            signers.get(0).unwrap(),
+            signers.get(1).unwrap(),
+            signers.get(2).unwrap(),
+        );
+        let token_id = env.register(TokenContract, ());
+        let token_client = TokenContractClient::new(&env, &token_id);
+        token_client.initialize(
+            &Address::generate(&env),
+            &String::from_str(&env, "DevKit Token"),
+            &String::from_str(&env, "DKT"),
+            &7,
+            &false,
+        );
+        token_client.mint(&contract_id, &1_000_000);
+        assert_eq!(client.threshold(), 2);
+
+        // 2. A non-signer cannot open a proposal.
+        let outsider = Address::generate(&env);
+        let payee = Address::generate(&env);
+        assert_eq!(
+            client.try_propose(&outsider, &payee, &400_000, &token_id),
+            Err(Ok(soroban_sdk::Error::from(MultisigError::NotSigner)))
+        );
+
+        // 3. A signer proposes a payout; nobody has approved yet.
+        let id = client.propose(&s0, &payee, &400_000, &token_id);
+        assert_eq!(client.approval_count(&id), 0);
+
+        // 4. One approval is below the threshold, so execute is refused and
+        //    no funds move.
+        client.approve(&s0, &id);
+        assert_eq!(client.approval_count(&id), 1);
+        assert_eq!(
+            client.try_execute(&s0, &id),
+            Err(Ok(soroban_sdk::Error::from(
+                MultisigError::InsufficientApprovals
+            )))
+        );
+        assert_eq!(token_client.balance(&payee), 0);
+
+        // 5. A second approval meets the threshold; the third signer, who
+        //    did not approve, executes.
+        client.approve(&s1, &id);
+        assert_eq!(client.approval_count(&id), 2);
+        client.execute(&s2, &id);
+        assert_eq!(token_client.balance(&payee), 400_000);
+        assert_eq!(token_client.balance(&contract_id), 600_000);
+
+        // 6. The proposal is now immutable: no replay and no late approval.
+        assert_eq!(
+            client.try_execute(&s0, &id),
+            Err(Ok(soroban_sdk::Error::from(MultisigError::AlreadyExecuted)))
+        );
+        assert_eq!(
+            client.try_approve(&s2, &id),
+            Err(Ok(soroban_sdk::Error::from(MultisigError::AlreadyExecuted)))
+        );
+        assert_eq!(token_client.balance(&payee), 400_000);
+    }
 }
