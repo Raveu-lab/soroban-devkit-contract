@@ -2,7 +2,7 @@
 //!
 //! Anyone can propose. Any address can vote once per proposal, for or
 //! against, before the proposal's deadline. After the deadline, anyone can
-//! finalize it — simple majority: Passed if for_votes > against_votes,
+//! finalize it — simple majority: Passed if `for_votes` > `against_votes`,
 //! Rejected otherwise (a tie is a Rejected, not a Passed).
 //!
 //! This contract only records outcomes — it doesn't execute anything itself.
@@ -31,12 +31,17 @@ pub use types::{Proposal, ProposalStatus};
 #[contract]
 pub struct DaoVotingContract;
 
+// Soroban contract entry points must take Env and SDK types by value — that
+// is the SDK's calling convention; reference parameters would change the
+// exported contract interface.
+#[allow(clippy::needless_pass_by_value)]
 #[contractimpl]
 impl DaoVotingContract {
     /// Create a new proposal. Anyone can propose. `voting_duration` is
     /// seconds from now until the deadline and must be positive — a zero
     /// duration would create a proposal nobody could ever vote on.
     /// Returns the new proposal's ID.
+    #[must_use]
     pub fn propose(env: Env, proposer: Address, description: String, voting_duration: u64) -> u32 {
         proposer.require_auth();
 
@@ -90,6 +95,7 @@ impl DaoVotingContract {
     /// this — it just records the already-determined outcome. Panics if
     /// the proposal isn't Active or the deadline hasn't passed yet.
     /// Returns true if the proposal passed.
+    #[must_use]
     pub fn finalize(env: Env, caller: Address, proposal_id: u32) -> bool {
         caller.require_auth();
 
@@ -113,6 +119,7 @@ impl DaoVotingContract {
     }
 
     /// Return the full state of a proposal.
+    #[must_use]
     pub fn get_proposal(env: Env, proposal_id: u32) -> Proposal {
         storage::get_proposal(&env, proposal_id)
     }

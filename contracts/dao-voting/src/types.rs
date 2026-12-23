@@ -20,7 +20,7 @@ pub enum ProposalStatus {
 pub struct Proposal {
     pub proposer: Address,
     pub description: String,
-    /// Unix timestamp (seconds) after which voting closes and finalize() is allowed.
+    /// Unix timestamp (seconds) after which voting closes and `finalize()` is allowed.
     pub deadline: u64,
     pub for_votes: u32,
     pub against_votes: u32,

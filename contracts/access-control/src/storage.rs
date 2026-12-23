@@ -9,7 +9,7 @@ use soroban_sdk::{panic_with_error, Address, Env, Symbol};
 /// How close to the network's max TTL a role-membership entry is kept —
 /// extended whenever its remaining TTL drops within this many ledgers of
 /// that max, back up to the max itself. Same approach as oracle's
-/// extend_price_ttl: self-adjusting to the network's actual max_ttl()
+/// `extend_price_ttl`: self-adjusting to the network's actual `max_ttl()`
 /// rather than a fixed ledger-count guess tied to an assumed close time.
 const TTL_EXTEND_BUFFER: u32 = 1_000;
 
@@ -21,7 +21,7 @@ fn extend_role_ttl(env: &Env, key: &(Symbol, Address)) {
 }
 
 /// Extends the whole contract instance's TTL — same class of fix as
-/// extend_role_ttl, but more severe: instance storage holds SuperAdmin
+/// `extend_role_ttl`, but more severe: instance storage holds `SuperAdmin`
 /// itself, so losing it to archival would make every function that checks
 /// admin rights inoperable, not just one role entry.
 fn extend_instance_ttl(env: &Env) {
@@ -70,7 +70,7 @@ pub fn get_role(env: &Env, role: &Symbol, addr: &Address) -> bool {
     value.unwrap_or(false)
 }
 
-/// Storage key: role -> admin_role
+/// Storage key: role -> `admin_role`
 pub fn set_role_admin(env: &Env, role: &Symbol, admin_role: &Symbol) {
     let key = (Symbol::new(env, "RoleAdmin"), role.clone());
     env.storage().instance().set(&key, admin_role);
