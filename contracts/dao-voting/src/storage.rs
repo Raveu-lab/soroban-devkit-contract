@@ -10,8 +10,8 @@ use soroban_sdk::{panic_with_error, Address, Env, IntoVal, Symbol, Val};
 /// How close to the network's max TTL a persistent entry is kept —
 /// extended whenever its remaining TTL drops within this many ledgers of
 /// that max, back up to the max itself. Same approach as oracle's
-/// extend_price_ttl / access-control's extend_role_ttl: self-adjusting to
-/// the network's actual max_ttl() rather than a fixed ledger-count guess
+/// `extend_price_ttl` / access-control's `extend_role_ttl`: self-adjusting to
+/// the network's actual `max_ttl()` rather than a fixed ledger-count guess
 /// tied to an assumed close time.
 const TTL_EXTEND_BUFFER: u32 = 1_000;
 
@@ -24,7 +24,7 @@ fn extend_persistent_ttl<K: IntoVal<Env, Val>>(env: &Env, key: &K) {
 
 /// Extends the whole contract instance's TTL — holds Count. Missed by the
 /// earlier audit of this repo's instance-storage contracts (a single-line
-/// grep for "storage().instance()" didn't match this file's multi-line
+/// grep for `storage().instance()` didn't match this file's multi-line
 /// formatting). Losing the instance to archival would make the whole
 /// contract inoperable, not just reset the proposal counter.
 fn extend_instance_ttl(env: &Env) {
@@ -68,11 +68,11 @@ pub fn get_proposal(env: &Env, id: u32) -> Proposal {
 
 pub fn has_voted(env: &Env, id: u32, voter: &Address) -> bool {
     let key = (Symbol::new(env, "V"), id, voter.clone());
-    let voted = env.storage().persistent().get(&key);
-    if voted.is_some() {
+    let vote_record = env.storage().persistent().get(&key);
+    if vote_record.is_some() {
         extend_persistent_ttl(env, &key);
     }
-    voted.unwrap_or(false)
+    vote_record.unwrap_or(false)
 }
 
 pub fn set_voted(env: &Env, id: u32, voter: &Address) {

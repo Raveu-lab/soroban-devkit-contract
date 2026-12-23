@@ -14,12 +14,16 @@ pub use errors::AccessControlError;
 #[contract]
 pub struct AccessControlContract;
 
+// Soroban contract entry points must take Env and SDK types by value — that
+// is the SDK's calling convention; reference parameters would change the
+// exported contract interface.
+#[allow(clippy::needless_pass_by_value)]
 #[contractimpl]
 impl AccessControlContract {
     /// Initialize with a super admin address. Can only be called once.
-    /// The super admin doesn't hold every role outright (has_role still
+    /// The super admin doesn't hold every role outright (`has_role` still
     /// returns false until a role is explicitly granted) — instead,
-    /// require_role_admin lets them bypass the admin check entirely, so
+    /// `require_role_admin` lets them bypass the admin check entirely, so
     /// they can grant or revoke any role.
     pub fn initialize(env: Env, super_admin: Address) {
         if storage::is_initialized(&env) {
@@ -45,6 +49,7 @@ impl AccessControlContract {
     }
 
     /// Check if an address holds a role. Returns true/false.
+    #[must_use]
     pub fn has_role(env: Env, role: Symbol, addr: Address) -> bool {
         storage::get_role(&env, &role, &addr)
     }
@@ -52,6 +57,7 @@ impl AccessControlContract {
     /// Return the admin role configured for `role`, or `None` if none is
     /// set. With no admin role, only the super admin can grant or revoke
     /// that role.
+    #[must_use]
     pub fn role_admin(env: Env, role: Symbol) -> Option<Symbol> {
         storage::get_role_admin(&env, &role)
     }
@@ -280,8 +286,12 @@ mod tests {
 
         client.revoke_role(&super_admin, &admin_role, &delegate);
         assert!(!client.has_role(&admin_role, &delegate));
-        assert!(client.try_grant_role(&delegate, &first_role, &Address::generate(&env)).is_err());
-        assert!(client.try_grant_role(&delegate, &second_role, &Address::generate(&env)).is_err());
+        assert!(client
+            .try_grant_role(&delegate, &first_role, &Address::generate(&env))
+            .is_err());
+        assert!(client
+            .try_grant_role(&delegate, &second_role, &Address::generate(&env))
+            .is_err());
     }
 
     #[test]

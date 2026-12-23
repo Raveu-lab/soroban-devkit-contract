@@ -15,6 +15,6 @@ pub enum AccessControlError {
     NotRoleAdmin = 2,
     /// No admin role has been set for the target role
     RoleAdminNotSet = 3,
-    /// initialize() has already been called on this contract
+    /// `initialize()` has already been called on this contract
     AlreadyInitialized = 4,
 }
